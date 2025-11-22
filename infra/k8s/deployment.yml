@@ -1,0 +1,58 @@
+# infra/k8s/deployment.yml
+# Plantilla de Despliegue y Servicio de Kubernetes
+#
+# NOTA: En un entorno real, las credenciales de DB se pasan via Secrets.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: transversal-service-deployment
+  labels:
+    app: transversal-service
+spec:
+  # Siempre mantener al menos 2 replicas para alta disponibilidad
+  replicas: 2
+  selector:
+    matchLabels:
+      app: transversal-service
+  template:
+    metadata:
+      labels:
+        app: transversal-service
+    spec:
+      containers:
+        - name: transversal-service-container
+          # ¡CAMBIAR ESTO! Usar la imagen de tu AWS ECR Registry
+          image: [AQUI_VA_LA_RUTA_DE_TU_IMAGEN_ECR]
+          ports:
+            - containerPort: 3000
+          # Las variables de entorno para producción deben ser pasadas
+          # de forma segura a través de Kubernetes Secrets
+          env:
+            - name: NODE_ENV
+              value: production
+            # Ejemplo de cómo cargar un Secret si no usas envFrom:
+            # - name: JWT_SECRET
+            #   valueFrom:
+            #     secretKeyRef:
+            #       name: transversal-secrets
+            #       key: JWT_SECRET
+          resources:
+            limits:
+              memory: "256Mi"
+              cpu: "500m"
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: transversal-service-service
+spec:
+  selector:
+    app: transversal-service
+  ports:
+    - protocol: TCP
+      port: 80 # Puerto público que escuchará el balanceador de carga
+      targetPort: 3000 # Puerto interno del contenedor (definido en NestJS)
+  type: LoadBalancer # Crea un AWS Load Balancer para acceder al servicio

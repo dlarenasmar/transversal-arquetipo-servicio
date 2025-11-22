@@ -1,0 +1,19 @@
+version: '3.8'
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ${SERVICE_NAME:-nest-service-dev}:latest
+    container_name: ${SERVICE_NAME:-nest-service-dev}
+    restart: always
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+      - /app/node_modules # Evita sobrescribir node_modules con el host
+    # Usar el comando de desarrollo que usa ts-node y watch mode
+    command: npm run start:dev
+    # Configuración de variables de entorno, por ejemplo, para la DB
+    environment:
+      NODE_ENV: development
